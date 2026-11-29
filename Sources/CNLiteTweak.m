@@ -956,9 +956,25 @@ static void hook_navHandlerInitStyle(id self, SEL _cmd, UIViewController *vc) {
 
 static BOOL hook_returnNO(id self, SEL _cmd) { return NO; }
 static BOOL hook_returnYES(id self, SEL _cmd) { return YES; }
+static id hook_returnNil0(id self, SEL _cmd) { return nil; }
+static id hook_returnNil1(id self, SEL _cmd, id a) { return nil; }
+static NSArray *hook_returnEmptyArray0(id self, SEL _cmd) { return @[]; }
+static NSInteger hook_returnZeroInt1(id self, SEL _cmd, id a) { return 0; }
+static double hook_returnZeroDouble0(id self, SEL _cmd) { return 0.0; }
+static double hook_returnZeroDouble2(id self, SEL _cmd, double w, id cellModel) { return 0.0; }
 static void hook_noop0(id self, SEL _cmd) {}
 static void hook_noop1(id self, SEL _cmd, id a) {}
 static void hook_noop2(id self, SEL _cmd, id a, id b) {}
+static void hook_noop3(id self, SEL _cmd, id a, id b, id c) {}
+static void hook_noop4(id self, SEL _cmd, id a, id b, id c, id d) {}
+static void hook_noop5(id self, SEL _cmd, id a, id b, id c, id d, id e) {}
+static void hook_noop6(id self, SEL _cmd, id a, id b, id c, id d, BOOL e, id f) {}
+static void hook_noop1Bool(id self, SEL _cmd, BOOL b) {}
+static void hook_hideAdView(UIView *self, SEL _cmd) {
+    self.hidden = YES;
+    self.alpha = 0.0;
+    self.userInteractionEnabled = NO;
+}
 
 static BOOL (*orig_homeLaunchCanHook)(id, SEL, UIViewController *) = NULL;
 static BOOL hook_homeLaunchCanHook(id self, SEL _cmd, UIViewController *vc) {
@@ -1078,7 +1094,151 @@ static void CNLiteInitialize(void) {
         CNLiteSwizzleInstance(pbMgr, @selector(showPickupNoDialog:), (IMP)hook_noop1, NULL);
         CNLiteSwizzleInstance(pbMgr, @selector(showDplDialog:timeoutData:), (IMP)hook_noop2, NULL);
 
-        // 5. Start automatic clipboard tracking number recognition on app launch & resume
+        // 5. Block Logistics Detail Banner Ads, Map Floating Ads, Brand Popups & Waterfall Ad Feeds
+        // 5a. Global & Logistics Ad Pit fetch layer
+        Class adMgr = NSClassFromString(@"CNAdManager");
+        CNLiteSwizzleInstance(adMgr, @selector(sendAdRequest:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(adMgr, @selector(queryAdWithPitQueryTask:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(adMgr, @selector(queryAdWithBatchPitQueryTasks:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(adMgr, @selector(pitResultFromCacheWithQueryTask:), (IMP)hook_returnNil1, NULL);
+
+        Class pitTask = NSClassFromString(@"CNAdPitQueryTask");
+        CNLiteSwizzleInstance(pitTask, @selector(startQuery), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(pitTask, @selector(startAsyncQueryWithCallback:), (IMP)hook_noop1, NULL);
+
+        Class pitReq = NSClassFromString(@"CNAdPitRequest");
+        CNLiteSwizzleInstance(pitReq, @selector(cnb_queryCacheResult), (IMP)hook_returnNil0, NULL);
+        CNLiteSwizzleInstance(pitReq, @selector(cnb_requestWithCallback:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(pitReq, @selector(startWithPitDataChangeCallback:), (IMP)hook_noop1, NULL);
+
+        CNLiteSwizzleInstance(NSClassFromString(@"CNAdPitMergeNetRequest"), @selector(sendMergeRequest), (IMP)hook_noop0, NULL);
+
+        Class ldAdsSvc = NSClassFromString(@"CNLDAdsService");
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(fetchAdsWithSceneId:parameters:), (IMP)hook_noop2, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(fetchAdsWithPitId:materialItemClass:completionBlock:), (IMP)hook_noop3, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(fetchAdsWithPitId:materialItemClass:parameters:completionBlock:), (IMP)hook_noop4, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(fetchAdsWithPitId:materialItemClass:parameters:extraParameters:completionBlock:), (IMP)hook_noop5, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(fetchAdsWithPitId:materialItemClass:parameters:extraParameters:shouldCache:completionBlock:), (IMP)hook_noop6, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(syncQueryAdsWithPitId:), (IMP)hook_returnNil1, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(asyncQueryAdsWithPitId:dataChangeCallback:), (IMP)hook_noop2, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(asyncQueryAdsWithPitId:materialItemClass:resultCallback:), (IMP)hook_noop3, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(asyncQueryAdsWithPitId:materialItemClass:dataChangeCallback:), (IMP)hook_noop3, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(asyncQueryAdsWithPitTypeName:materialItemClass:dataChangeCallback:), (IMP)hook_noop3, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(queryAdsWithBatchPitIdMaterialItemClassDict:dataChangeCallback:), (IMP)hook_noop2, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(firstMaterialItemWithPitTypeName:), (IMP)hook_returnNil1, NULL);
+        CNLiteSwizzleInstance(ldAdsSvc, @selector(firstMaterialItemWithPitId:), (IMP)hook_returnNil1, NULL);
+
+        Class ldAdHybrid = NSClassFromString(@"CNLDAdServerHybridAPI");
+        CNLiteSwizzleInstance(ldAdHybrid, @selector(syncQueryAdsWithPitId:), (IMP)hook_returnNil1, NULL);
+        CNLiteSwizzleInstance(ldAdHybrid, @selector(ayncQueryAdsWithPitId:responseCallback:viewController:), (IMP)hook_noop3, NULL);
+
+        // 5b. Logistics Detail middle banner ad ("每日提现无门槛红包") & floating/popup ads
+        CNLiteSwizzleInstance(NSClassFromString(@"CNNewLDManager"), @selector(fetchAdData), (IMP)hook_noop0, NULL);
+
+        Class newLDContent = NSClassFromString(@"CNNewLDTemplateContentView");
+        CNLiteSwizzleInstance(newLDContent, @selector(fetchAdsWithItem:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(newLDContent, @selector(queryAdsInTableView), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(newLDContent, @selector(updateAdData:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(newLDContent, @selector(queryAdsInFloatView), (IMP)hook_noop0, NULL);
+
+        Class oldLDContent = NSClassFromString(@"CNLogisticsDetailTemplateContentView");
+        CNLiteSwizzleInstance(oldLDContent, @selector(queryAdsFetchData), (IMP)hook_noop0, NULL);
+
+        Class oldLDVM = NSClassFromString(@"CNLogisticsDetailTemplateContentViewModel");
+        CNLiteSwizzleInstance(oldLDVM, @selector(fetchAdsWithItem:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(oldLDVM, @selector(queryAdsInTableView), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(oldLDVM, @selector(queryAdsInMap), (IMP)hook_noop0, NULL);
+
+        for (NSString *vmName in @[@"CNNewLDTemplateContentViewModel", @"CNLDTemplateViewModel"]) {
+            Class cls = NSClassFromString(vmName);
+            CNLiteSwizzleInstance(cls, @selector(updateBannerDTO:), (IMP)hook_noop1, NULL);
+            CNLiteSwizzleInstance(cls, @selector(bannerCardModel), (IMP)hook_returnNil0, NULL);
+        }
+
+        for (NSString *bannerCardName in @[@"CNLogisticsDetailBannerCardModel", @"CNLDBannerCardViewModel"]) {
+            Class cls = NSClassFromString(bannerCardName);
+            CNLiteSwizzleInstance(cls, @selector(setBannerDTO:), (IMP)hook_noop1, NULL);
+            CNLiteSwizzleInstance(cls, @selector(bannerDTO), (IMP)hook_returnNil0, NULL);
+            CNLiteSwizzleInstance(cls, @selector(buildViewModels), (IMP)hook_noop0, NULL);
+            CNLiteSwizzleInstance(cls, @selector(hasBannerClosed), (IMP)hook_returnYES, NULL);
+        }
+
+        CNLiteSwizzleInstance(NSClassFromString(@"CNLogisticsDetailBannerNewViewModel"), @selector(height), (IMP)hook_returnZeroDouble0, NULL);
+        CNLiteSwizzleClass(NSClassFromString(@"CNLogisticsDetailNewBannerView"), @selector(heightConstrinedTo:cellModel:), (IMP)hook_returnZeroDouble2, NULL);
+
+        for (NSString *adViewName in @[
+            @"CNLogisticsDetailNewBannerView",
+            @"CNLogisticsDetailBannerChannelAdsView",
+            @"CNLogisticsDetailBannerOneTwoImageAdsView",
+            @"CNLogisticsDetailBannerThreeImageAdsView",
+            @"CNLogisticsDetailBannerYLHAdView",
+            @"CNLDMapFloatingAdsView",
+            @"CNLDMapFloatingTaobaoAdsView",
+            @"CNNGuideAdsMainView"
+        ]) {
+            Class cls = NSClassFromString(adViewName);
+            CNLiteSwizzleInstance(cls, @selector(didMoveToSuperview), (IMP)hook_hideAdView, NULL);
+            CNLiteSwizzleInstance(cls, @selector(layoutSubviews), (IMP)hook_hideAdView, NULL);
+        }
+
+        CNLiteSwizzleInstance(NSClassFromString(@"CNLogisticsDetailBrandPopupTaskManager"), @selector(startBrandPopupTaskForViewController:), (IMP)hook_noop1, NULL);
+        Class mailPopupMgr = NSClassFromString(@"CNMailTrackPopupManager");
+        CNLiteSwizzleInstance(mailPopupMgr, @selector(start), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(mailPopupMgr, @selector(addPopupTask:), (IMP)hook_noop1, NULL);
+
+        // 5c. Logistics Detail bottom 2-column waterfall ad feed & reward popups
+        Class recModel = NSClassFromString(@"CNLogisticsRecommendModel");
+        CNLiteSwizzleInstance(recModel, @selector(initViewModels), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recModel, @selector(recommendController), (IMP)hook_returnNil0, NULL);
+        CNLiteSwizzleInstance(recModel, @selector(recommendViewModel), (IMP)hook_returnNil0, NULL);
+        CNLiteSwizzleInstance(recModel, @selector(outterScrollViewDidScroll:), (IMP)hook_noop1, NULL);
+
+        CNLiteSwizzleInstance(NSClassFromString(@"CNLogisticsRecommendViewModel"), @selector(height), (IMP)hook_returnZeroDouble0, NULL);
+
+        Class recCtrl = NSClassFromString(@"CNAdRecommendController");
+        CNLiteSwizzleInstance(recCtrl, @selector(createAdsViewController), (IMP)hook_returnNil0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(createGuideAdsView), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(loadTabData), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(loadDefaultSingleTab), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(loadAdsReward), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(refresh), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(setupMainTabView), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(createHeaderView), (IMP)hook_returnNil0, NULL);
+        CNLiteSwizzleInstance(recCtrl, @selector(createLogisticsStickySearchBarView), (IMP)hook_returnNil0, NULL);
+
+        Class recAdsVC = NSClassFromString(@"CNAdRecommendAdsViewController");
+        CNLiteSwizzleInstance(recAdsVC, @selector(loadTabData), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recAdsVC, @selector(loadDefaultTabData), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recAdsVC, @selector(loadData), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recAdsVC, @selector(numberOfListsInlistContainerView:), (IMP)hook_returnZeroInt1, NULL);
+
+        Class recColVC = NSClassFromString(@"CNAdRecommendCollectionViewController");
+        CNLiteSwizzleInstance(recColVC, @selector(refresh), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(recColVC, @selector(fetchRecommendItemsWithCompletionHandler:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(recColVC, @selector(getRecommendItems), (IMP)hook_returnEmptyArray0, NULL);
+
+        Class adRecModel = NSClassFromString(@"CNAdRecommendModel");
+        CNLiteSwizzleInstance(adRecModel, @selector(refresh), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(adRecModel, @selector(loadMoreData), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(adRecModel, @selector(fetchRecommendItemsWithCompletionHandler:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(adRecModel, @selector(loadRecommendDataWithCompletionHandler:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(adRecModel, @selector(traverseToLoadThirdPartySDKAdsWithItems:), (IMP)hook_noop1, NULL);
+        CNLiteSwizzleInstance(adRecModel, @selector(getRecommendItems), (IMP)hook_returnEmptyArray0, NULL);
+
+        Class rewardMgr = NSClassFromString(@"CNAdRecommendRewardManager");
+        CNLiteSwizzleInstance(rewardMgr, @selector(refreshData), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showRewardFloating), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showRewardFloatingWithPartiallyHide:), (IMP)hook_noop1Bool, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showLogisticDetailGuide), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showHomeGuide), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showExpandRewardFloatingView), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showBottomFloatingBar), (IMP)hook_noop0, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showBottomFloatingBarWithShowAnimate:), (IMP)hook_noop1Bool, NULL);
+        CNLiteSwizzleInstance(rewardMgr, @selector(showExpandRewardDialogWithType:), (IMP)hook_noop1, NULL);
+
+        CNLiteSwizzleInstance(NSClassFromString(@"CNNGuideAdsMainView"), @selector(refresh), (IMP)hook_noop0, NULL);
+
+        // 6. Start automatic clipboard tracking number recognition on app launch & resume
         [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification
                                                           object:nil
                                                            queue:[NSOperationQueue mainQueue]

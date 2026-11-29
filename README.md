@@ -19,6 +19,7 @@
   - 自动调用菜鸟内置 `queryMultiPackageInfoWithContent:` 与 `savePackageToListWithItemList:` 静默识别并批量写入包裹列表，顶部弹出液态玻璃药丸提示并自动刷新列表，支持本地去重与最近导入记录查看。
 - **广告与弹窗屏蔽**
   - 关闭开屏广告及第三方广告 SDK 开关（`CNSplashAdsSwitch`），屏蔽首页弹窗（`CNBHomeAlertManager`）、底部悬浮广告条（`CNBHomeBottomFloatTask`）、Poplayer 及原版剪贴板拦截弹窗。
+  - 彻底清除快递详情页内的横幅推广广告（`CNLDAdsService` / `CNLogisticsDetailBannerCardModel` / `CNLogisticsDetailNewBannerView`）、地图悬浮广告、品牌弹窗以及底部双列信息流与激励广告（`CNLogisticsRecommendModel` / `CNAdRecommendController` / `CNAdRecommendModel` / `CNAdRecommendRewardManager`），并将广告区域高度折叠为 0。
 
 ## 目录结构
 
