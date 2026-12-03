@@ -861,7 +861,8 @@ static void CNLiteStyleAllPackageVC(UIViewController *vc) {
     UIButton *backBtn = [vc respondsToSelector:@selector(backButton)]
         ? ((id (*)(id, SEL))objc_msgSend)(vc, @selector(backButton))
         : nil;
-    if (backBtn && !objc_getAssociatedObject(vc, &kCNLiteAddBtnKey)) {
+    UIView *host = backBtn.superview;
+    if (host && !objc_getAssociatedObject(vc, &kCNLiteAddBtnKey)) {
         backBtn.hidden = YES;
         backBtn.userInteractionEnabled = NO;
 
@@ -874,7 +875,6 @@ static void CNLiteStyleAllPackageVC(UIViewController *vc) {
                    action:@selector(handleManualAddTapped)
          forControlEvents:UIControlEventTouchUpInside];
 
-        UIView *host = backBtn.superview ?: vc.view;
         [host addSubview:addBtn];
         [NSLayoutConstraint activateConstraints:@[
             [addBtn.centerXAnchor constraintEqualToAnchor:backBtn.centerXAnchor constant:4.0],
@@ -955,6 +955,10 @@ static void hook_allPkgViewDidLayoutSubviews(UIViewController *self, SEL _cmd) {
         orig_allPkgViewDidLayoutSubviews(self, _cmd);
     }
     if (!objc_getAssociatedObject(self, &kCNLiteRootPkgTagKey)) return;
+    // The host can attach its back button after viewWillAppear.
+    if (!objc_getAssociatedObject(self, &kCNLiteAddBtnKey)) {
+        CNLiteStyleAllPackageVC(self);
+    }
 
     if ([self respondsToSelector:@selector(tableView)]) {
         UITableView *tv = ((id (*)(id, SEL))objc_msgSend)(self, @selector(tableView));

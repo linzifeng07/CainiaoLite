@@ -1,6 +1,6 @@
 # CainiaoLite
 
-一个面向 iOS 26（Liquid Glass 液态玻璃）的菜鸟 iOS 客户端极简净化与增强插件（Tweak Dylib）。
+菜鸟 iOS 客户端极简插件。插件最低部署版本为 iOS 14.0，同一 IPA 在 iOS 14 使用传统 UIKit 按钮，在 iOS 15–18 使用系统填充或着色按钮，在 iOS 26 及以上启用原生 Liquid Glass。iOS 14 的登录和包裹同步仍待真机验证。
 
 > **免责声明**：本项目仅包含原创 Objective-C 插件源码及打包脚本，**不包含**任何菜鸟官方二进制文件或 IPA 安装包。请仅在个人已合法获取的脱壳包上学习与测试使用。
 
@@ -31,7 +31,7 @@ CainiaoLite/
 │   ├── CNLiteAutoImporter.h/.m         # 剪贴板识单、去重与自动添加
 │   ├── CNLiteAccountViewController.h/.m# 原生液态玻璃「我的」与登录页
 │   └── CNLiteTweak.m                   # 主入口 Hook、三底栏宿主与广告屏蔽
-├── build.sh                            # 编译 arm64 iOS 26.2 动态库脚本
+├── build.sh                            # 编译最低部署版本为 iOS 14 的 arm64 动态库
 └── repack_ipa.py                       # 注入 LC_LOAD_DYLIB 并重打包 IPA 脚本
 ```
 
@@ -60,12 +60,12 @@ python3 repack_ipa.py \
   --out Build/CainiaoLite_patched.ipa
 ```
 
-默认会移除 `PlugIns/` 小组件扩展以方便侧载安装；如需保留，可追加 `--keep-plugins`。
+打包时会取宿主声明、主程序与插件三者中最高的最低系统版本。默认移除 `PlugIns/` 小组件扩展以方便侧载安装。如需保留，可追加 `--keep-plugins`。
 
 ## 安装与使用说明
 
 1. **Bundle ID 与签名**：脚本默认保留原 Bundle ID `com.cainiao.cnwireless`（阿里 SecurityGuard 与原 Bundle ID 绑定）。推荐使用 **TrollStore**、**LiveContainer** 或支持保留原 Bundle ID 的证书安装。
-2. **开启无感自动识单**：首次触发剪贴板读取后，建议在 **系统设置 → 菜鸟 → 从其他 App 粘贴** 中选择 **允许**，之后复制快递单号或取件短信再打开 App 即可静默自动添加。
+2. **开启自动识单**：在「我的」中打开自动识单，复制快递单号或取件短信后回到菜鸟。若系统弹出粘贴授权提示，请允许粘贴。系统设置中有「从其他 App 粘贴」选项时，也可在此调整。
 
 ## License
 

@@ -7,6 +7,7 @@ Liquid Glass (UIDesignRequiresCompatibility = false), and repack the IPA.
 import argparse
 import os
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -16,6 +17,18 @@ DYLIB_INSTALL_NAME = "@rpath/CainiaoLite.dylib"
 LC_LOAD_DYLIB = 0xC
 LC_LOAD_WEAK_DYLIB = 0x80000018
 LC_SEGMENT_64 = 0x19
+
+
+def ios_minimum(binary: str) -> str:
+    build_info = subprocess.check_output(
+        ["xcrun", "vtool", "-arch", "arm64", "-show-build", binary], text=True
+    )
+    match = re.search(r"\bplatform IOS\s+minos ([\d.]+)", build_info)
+    if not match:
+        match = re.search(r"\bcmd LC_VERSION_MIN_IPHONEOS\s+cmdsize \d+\s+version ([\d.]+)", build_info)
+    if not match:
+        raise ValueError(f"No arm64 iOS deployment target found in {binary}")
+    return match.group(1)
 
 
 def inject_load_dylib(macho_path: str, dylib_name: str) -> None:
@@ -152,6 +165,12 @@ def main() -> None:
         old_val = pl.get("UIDesignRequiresCompatibility")
         pl["UIDesignRequiresCompatibility"] = False
         exec_name = pl.get("CFBundleExecutable")
+        main_bin = os.path.join(app_dir, exec_name)
+        minimums = [ios_minimum(main_bin), ios_minimum(dylib_path)]
+        if pl.get("MinimumOSVersion"):
+            minimums.append(pl["MinimumOSVersion"])
+        pl["MinimumOSVersion"] = max(minimums, key=lambda version: tuple(map(int, version.split("."))))
+        print(f"  MinimumOSVersion: {pl['MinimumOSVersion']}")
         print(f"  UIDesignRequiresCompatibility: {old_val} -> False")
         print(f"  CFBundleIdentifier preserved: {pl.get('CFBundleIdentifier')}")
         with open(plist_path, "wb") as f:
@@ -159,7 +178,6 @@ def main() -> None:
 
         print("[4/6] Copying CainiaoLite.dylib and injecting LC_LOAD_DYLIB ...")
         shutil.copy2(dylib_path, os.path.join(fw_dir, "CainiaoLite.dylib"))
-        main_bin = os.path.join(app_dir, exec_name)
         inject_load_dylib(main_bin, DYLIB_INSTALL_NAME)
 
         print("[5/6] Ad-hoc signing Frameworks and app bundle ...")

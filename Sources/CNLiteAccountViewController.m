@@ -159,7 +159,7 @@ typedef NS_ENUM(NSInteger, CNLiteAccountSection) {
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         switch (indexPath.row) {
             case 1:
-                content.image = [UIImage systemImageNamed:@"person.badge.key.fill"];
+                content.image = [UIImage systemImageNamed:@"person.badge.key.fill"] ?: [UIImage systemImageNamed:@"lock.fill"];
                 content.imageProperties.tintColor = UIColor.systemBlueColor;
                 content.text = @"登录菜鸟账号（推荐）";
                 content.textProperties.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightSemibold];
@@ -176,13 +176,13 @@ typedef NS_ENUM(NSInteger, CNLiteAccountSection) {
                 content.text = @"淘宝账号快捷登录";
                 break;
             case 4:
-                content.image = [UIImage systemImageNamed:@"apple.logo"];
+                content.image = [UIImage systemImageNamed:@"apple.logo"] ?: [UIImage systemImageNamed:@"person.crop.circle"];
                 content.imageProperties.tintColor = UIColor.labelColor;
                 content.text = @"通过 Apple ID 登录";
                 break;
             case 5:
             default:
-                content.image = [UIImage systemImageNamed:@"rectangle.portrait.and.arrow.right"];
+                content.image = [UIImage systemImageNamed:@"rectangle.portrait.and.arrow.right"] ?: [UIImage systemImageNamed:@"arrow.right.circle"];
                 content.imageProperties.tintColor = UIColor.systemIndigoColor;
                 content.text = @"打开菜鸟完整登录引导页";
                 break;

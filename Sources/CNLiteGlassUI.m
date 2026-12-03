@@ -57,29 +57,47 @@ static const NSInteger kCNLiteToastTag = 948271;
                    systemImageName:(nullable NSString *)symbolName
                          prominent:(BOOL)prominent
                          tintColor:(nullable UIColor *)tintColor {
-    UIButtonConfiguration *config = nil;
-    if (@available(iOS 26.0, *)) {
-        config = prominent ? [UIButtonConfiguration prominentGlassButtonConfiguration]
-                           : [UIButtonConfiguration glassButtonConfiguration];
-    } else {
-        config = prominent ? [UIButtonConfiguration filledButtonConfiguration]
-                           : [UIButtonConfiguration tintedButtonConfiguration];
-    }
-
-    if (title.length > 0) {
-        config.title = title;
-    }
+    UIImage *image = nil;
     if (symbolName.length > 0) {
         UIImageSymbolConfiguration *symCfg = [UIImageSymbolConfiguration configurationWithWeight:UIImageSymbolWeightMedium];
-        config.image = [UIImage systemImageNamed:symbolName withConfiguration:symCfg];
-        config.imagePadding = 6.0;
-    }
-    config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
-    if (tintColor) {
-        config.baseBackgroundColor = tintColor;
+        image = [UIImage systemImageNamed:symbolName withConfiguration:symCfg];
     }
 
-    UIButton *button = [UIButton buttonWithConfiguration:config primaryAction:nil];
+    if (@available(iOS 15.0, *)) {
+        UIButtonConfiguration *config;
+        if (@available(iOS 26.0, *)) {
+            config = prominent ? [UIButtonConfiguration prominentGlassButtonConfiguration]
+                               : [UIButtonConfiguration glassButtonConfiguration];
+        } else {
+            config = prominent ? [UIButtonConfiguration filledButtonConfiguration]
+                               : [UIButtonConfiguration tintedButtonConfiguration];
+        }
+        config.title = title;
+        config.image = image;
+        config.imagePadding = 6.0;
+        config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+        if (tintColor) {
+            config.baseBackgroundColor = tintColor;
+        }
+        return [UIButton buttonWithConfiguration:config primaryAction:nil];
+    }
+
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIColor *accent = tintColor ?: UIColor.systemBlueColor;
+    button.tintColor = prominent ? UIColor.whiteColor : accent;
+    button.backgroundColor = prominent ? accent : [accent colorWithAlphaComponent:0.15];
+    button.layer.cornerRadius = 16.0;
+    button.layer.cornerCurve = kCACornerCurveContinuous;
+    [button setTitleColor:button.tintColor forState:UIControlStateNormal];
+    [button setTitle:title forState:UIControlStateNormal];
+    [button setImage:image forState:UIControlStateNormal];
+    if (title.length > 0) {
+        button.contentEdgeInsets = UIEdgeInsetsMake(8.0, 14.0, 8.0, 14.0);
+        if (image) {
+            button.imageEdgeInsets = UIEdgeInsetsMake(0.0, -3.0, 0.0, 3.0);
+            button.titleEdgeInsets = UIEdgeInsetsMake(0.0, 3.0, 0.0, -3.0);
+        }
+    }
     return button;
 }
 

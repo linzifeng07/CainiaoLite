@@ -12,11 +12,12 @@ echo "[build] SDK: ${SDK_PATH}"
 xcrun clang \
   -arch arm64 \
   -isysroot "${SDK_PATH}" \
-  -miphoneos-version-min=15.0 \
+  -miphoneos-version-min=14.0 \
+  -Wl,-no_fixup_chains \
   -fobjc-arc \
   -fmodules \
   -O2 \
-  -Wall -Wextra -Wno-unused-parameter \
+  -Wall -Wextra -Wno-unused-parameter -Werror=unguarded-availability \
   -dynamiclib \
   -install_name "@rpath/CainiaoLite.dylib" \
   -compatibility_version 1.0.0 \
